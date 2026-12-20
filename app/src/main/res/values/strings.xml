@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CUMT 自动登录</string>
+    <string name="tile_label">CUMT 校园网</string>
+</resources>
