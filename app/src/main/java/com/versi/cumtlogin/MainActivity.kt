@@ -1,6 +1,7 @@
 package com.versi.cumtlogin
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var tvWatcherState: TextView
     private lateinit var tvLastStatus: TextView
     private lateinit var switchWatcher: Switch
+    private lateinit var switchExcludeRecents: Switch
     private lateinit var tvKeepAliveStatus: TextView
     private lateinit var etUsername: EditText
     private lateinit var etPassword: EditText
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(buildContentView())
+        applyExcludeFromRecents(LoginStore.isExcludeFromRecents(this))
         loadConfigIntoForm()
         if (LoginStore.isWatcherEnabled(this)) {
             SystemTriggerRegistrar.registerSystemCallbacks(this)
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyExcludeFromRecents(LoginStore.isExcludeFromRecents(this))
         val filter = IntentFilter(LoginStore.ACTION_STATE_UPDATED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(stateReceiver, filter, RECEIVER_NOT_EXPORTED)
@@ -164,6 +168,32 @@ class MainActivity : ComponentActivity() {
         switchRow.addView(switchLabel)
         switchRow.addView(switchWatcher)
         statusCard.addView(switchRow)
+
+        val recentsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(10))
+        }
+        val recentsLabel = TextView(this).apply {
+            text = "从最近任务隐藏（防上滑误清后台）"
+            textSize = 14f
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        switchExcludeRecents = Switch(this).apply {
+            setOnCheckedChangeListener { _, isChecked ->
+                if (suppressSwitchCallback) return@setOnCheckedChangeListener
+                LoginStore.setExcludeFromRecents(this@MainActivity, isChecked)
+                applyExcludeFromRecents(isChecked)
+                Toast.makeText(
+                    this@MainActivity,
+                    if (isChecked) "已从最近任务隐藏（返回桌面后隐身防误划）" else "已恢复在最近任务显示（可在多任务下拉加锁）",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+        recentsRow.addView(recentsLabel)
+        recentsRow.addView(switchExcludeRecents)
+        statusCard.addView(recentsRow)
 
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val btnCheck = Button(this).apply {
@@ -368,6 +398,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun applyExcludeFromRecents(exclude: Boolean) {
+        val am = getSystemService(ActivityManager::class.java) ?: return
+        am.appTasks.forEach { task ->
+            try {
+                task.setExcludeFromRecents(exclude)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun refreshUi() {
         val wifi = CampusWifi.findActive(this)
         tvWifiState.text = if (wifi != null) {
@@ -383,6 +423,7 @@ class MainActivity : ComponentActivity() {
 
         suppressSwitchCallback = true
         switchWatcher.isChecked = enabled
+        switchExcludeRecents.isChecked = LoginStore.isExcludeFromRecents(this)
         suppressSwitchCallback = false
 
         val fineLoc = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==

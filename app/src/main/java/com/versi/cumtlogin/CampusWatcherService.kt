@@ -103,6 +103,15 @@ class CampusWatcherService : Service() {
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        val app = applicationContext
+        if (!LoginStore.isWatcherEnabled(app)) return
+        LoginStore.appendLog(app, "检测到任务被划掉，已触发后台自救保护。")
+        SystemTriggerRegistrar.registerSystemCallbacks(app)
+        SystemTriggerRegistrar.scheduleRevive(app, delayMs = 1_500L)
+    }
+
     override fun onDestroy() {
         isRunning = false
         windowSeq.incrementAndGet()

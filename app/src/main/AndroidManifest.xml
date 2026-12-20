@@ -53,8 +53,17 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".CampusWifiJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <receiver
             android:name=".NetworkTriggerReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".ReviveReceiver"
             android:exported="false" />
 
         <receiver

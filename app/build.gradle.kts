@@ -22,8 +22,8 @@ android {
         minSdk = 26
         // 保持 targetSdk 36：Android 17 (targetSdk 37) 访问局域网 10.2.5.251 会受 ACCESS_LOCAL_NETWORK 限制。
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildFeatures {

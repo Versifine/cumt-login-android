@@ -21,12 +21,13 @@
 - **连上 Wi-Fi 瞬间完成登录，尽量不跳浏览器**
   - 监听 `onLinkPropertiesChanged`，在 DHCP 分配 `10.x.x.x` IPv4 的毫秒级瞬间立即触发。
   - 快速路径直接复用 `chkstatus` 返回的校园网 IP 与 MAC（约 150ms 内完成认证），登录后立即调用 `ConnectivityManager.reportNetworkConnectivity(wifiNetwork, true)` 通知系统立刻完成网络验证，抢先压掉 Captive Portal 跳浏览器并把默认路由切回 Wi-Fi。
-- **五层全品牌 Android 防杀保活**
-  1. `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` 低打扰静音常驻监听服务（无 Android 15/16/17 后台时长限制，通知栏自带「立即登录」按钮）。
-  2. `system_server` 级 `PendingIntent` 回调（Wi-Fi 连接 + `CAPTIVE_PORTAL` 双注册）：即使进程被系统查杀，连接校园网时仍可由系统自动唤醒并完成登录。
-  3. `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` 开机与更新自动恢复监听。
-  4. 亮屏解锁（`ACTION_USER_PRESENT`，90 秒防抖）无感兜底重连，息屏期间零耗电。
-  5. 下拉控制中心快捷磁贴（**CUMT 校园网**），任何时候点一下 1 秒手动触发并拉起服务。
+- **六层全品牌 Android 防杀保活与防误划**
+  1. **从最近任务隐藏开关（默认开启）**：通过 `AppTask.setExcludeFromRecents(true)` 让主界面在返回桌面后从多任务卡片隐身，彻底避免习惯性上滑清后台误划（若习惯用底部「一键清理」，也可关闭此开关后在多任务下拉加锁）。
+  2. `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` 低打扰静音常驻监听服务（无 Android 15/16/17 后台时长限制，通知栏自带「立即登录」按钮）+ `onTaskRemoved()` 被划掉瞬间通过 `AlarmManager` + `JobScheduler` 双通道自救拉活。
+  3. `system_server` 级 `PendingIntent` 回调（Wi-Fi 连接 + `CAPTIVE_PORTAL` 双注册）：即使进程被系统查杀，连接校园网时仍可由系统自动唤醒并完成登录。
+  4. `JobScheduler` 持久化 Wi-Fi 守护任务（`setPersisted(true)`），支持重启与后台静默清理后的低功耗自动拉活。
+  5. `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` 开机与更新自动恢复监听，加亮屏解锁（`ACTION_USER_PRESENT`，90 秒防抖）无感兜底重连。
+  6. 下拉控制中心快捷磁贴（**CUMT 校园网**），任何时候点一下 1 秒手动触发并拉起服务。
 - **安全与隐私**
   - 明文 HTTP 仅通过 `network_security_config.xml` 单独放行 `10.2.5.251`，并禁止重定向以防凭据外泄。
   - 账号密码仅保存在本机应用私有目录 `files/config.json`（权限 `600`），且日志严格脱敏不记录密码。

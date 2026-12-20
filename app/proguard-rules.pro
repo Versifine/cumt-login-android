@@ -5,5 +5,7 @@
 -keep class com.versi.cumtlogin.MainActivity { *; }
 -keep class com.versi.cumtlogin.CampusWatcherService { *; }
 -keep class com.versi.cumtlogin.CampusTileService { *; }
+-keep class com.versi.cumtlogin.CampusWifiJobService { *; }
 -keep class com.versi.cumtlogin.NetworkTriggerReceiver { *; }
+-keep class com.versi.cumtlogin.ReviveReceiver { *; }
 -keep class com.versi.cumtlogin.BootAndUpdateReceiver { *; }

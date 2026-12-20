@@ -12,6 +12,7 @@ object LoginStore {
 
     private const val PREFS = "cumt_login_state"
     private const val KEY_ENABLED = "watcher_enabled"
+    private const val KEY_EXCLUDE_RECENTS = "exclude_from_recents"
     private const val KEY_RETRY_AFTER = "retry_after_ms"
     private const val KEY_LAST_STATUS = "last_status"
     private const val KEY_LAST_CHECK_MS = "last_check_ms"
@@ -82,6 +83,14 @@ object LoginStore {
 
     fun setWatcherEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
+        notifyUpdated(context)
+    }
+
+    fun isExcludeFromRecents(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_EXCLUDE_RECENTS, true)
+
+    fun setExcludeFromRecents(context: Context, exclude: Boolean) {
+        prefs(context).edit().putBoolean(KEY_EXCLUDE_RECENTS, exclude).apply()
         notifyUpdated(context)
     }
 
